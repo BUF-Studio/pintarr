@@ -52,6 +52,7 @@ class RealDatabase {
     required String path,
     required Map<String, dynamic> data,
   }) async {
+    print('realDatabase setData: $path: $data');
     await Firestore.instance.document(path).set(data);
   }
 
@@ -59,6 +60,7 @@ class RealDatabase {
     required String path,
     required Map<String, dynamic> data,
   }) async {
+    print('realDatabase updateData: $path: $data');
     await Firestore.instance.document(path).update(data);
   }
 

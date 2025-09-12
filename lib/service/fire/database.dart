@@ -143,6 +143,7 @@ class Database {
   // }
 
   Future<List<Unit>> getUpdateUnits(String cid, Timestamp lastUpdate) {
+    print('getUpdateUnits: $cid: $lastUpdate');
     if (win) {
       // _unitStream.update(uid);
       return _real.collectionStream(
@@ -152,12 +153,15 @@ class Database {
               .where('lastUpdate', isGreaterThan: lastUpdate.toDate())
               .where('delete', isNull: true));
     } else {
-      return _service.getCollection(
-          path: APIPath.units(cid),
-          builder: (data, id) => Unit.fromMap(data, id),
-          queryBuilder: (query) => query
-              .where('lastUpdate', isGreaterThan: lastUpdate)
-              .where('delete', isNull: true));
+      return _service.getCollectionBatched(
+        path: APIPath.units(cid),
+        builder: (data, id) => Unit.fromMap(data, id),
+        queryBuilder: (query) => query
+            .where('lastUpdate', isGreaterThan: lastUpdate)
+            .where('delete', isNull: true)
+            .orderBy('lastUpdate')
+            .orderBy(FieldPath.documentId),
+      );
     }
   }
 
@@ -171,11 +175,11 @@ class Database {
             query.where('delete', isGreaterThan: lastDelete.toDate()),
       );
     } else {
-      return _service.getCollection(
+      return _service.getCollectionBatched(
         path: APIPath.units(cid),
         builder: (data, id) => Unit.fromMap(data, id),
         queryBuilder: (query) =>
-            query.where('delete', isGreaterThan: lastDelete),
+            query.where('delete', isGreaterThan: lastDelete).orderBy('delete').orderBy(FieldPath.documentId),
       );
     }
   }
@@ -239,12 +243,15 @@ class Database {
               .where('lastUpdate', isGreaterThan: lastUpdate.toDate())
               .where('delete', isNull: true));
     } else {
-      return _service.getCollection(
-          path: APIPath.reports(cid),
-          builder: (data, id) => Report.fromMap(data, id),
-          queryBuilder: (query) => query
-              .where('lastUpdate', isGreaterThan: lastUpdate)
-              .where('delete', isNull: true));
+      return _service.getCollectionBatched(
+        path: APIPath.reports(cid),
+        builder: (data, id) => Report.fromMap(data, id),
+        queryBuilder: (query) => query
+            .where('lastUpdate', isGreaterThan: lastUpdate)
+            .where('delete', isNull: true)
+            .orderBy('lastUpdate')
+            .orderBy(FieldPath.documentId),
+      );
     }
   }
 
@@ -258,12 +265,14 @@ class Database {
             query.where('delete', isGreaterThan: lastDelete.toDate()),
       );
     } else {
-      return _service.getCollection(
+      return _service.getCollectionBatched(
         path: APIPath.reports(cid),
         builder: (data, id) => Report.fromMap(data, id),
         queryBuilder: (query) => query
             .where('delete', isGreaterThan: lastDelete)
-            .where('delete', isNull: true),
+            .where('delete', isNull: true)
+            .orderBy('delete')
+            .orderBy(FieldPath.documentId),
       );
     }
   }
@@ -391,11 +400,12 @@ class Database {
           queryBuilder: (query) =>
               query.where('added', isGreaterThan: lastUpdate.toDate()));
     } else {
-      return _service.getCollection(
-          path: APIPath.checklists(),
-          builder: (data, id) => Checklist.fromMap(data, id),
-          queryBuilder: (query) =>
-              query.where('added', isGreaterThan: lastUpdate));
+      return _service.getCollectionBatched(
+        path: APIPath.checklists(),
+        builder: (data, id) => Checklist.fromMap(data, id),
+        queryBuilder: (query) =>
+            query.where('added', isGreaterThan: lastUpdate).orderBy('added').orderBy(FieldPath.documentId),
+      );
     }
   }
 
@@ -409,11 +419,11 @@ class Database {
             query.where('delete', isGreaterThan: lastDelete.toDate()),
       );
     } else {
-      return _service.getCollection(
+      return _service.getCollectionBatched(
         path: APIPath.checklists(),
         builder: (data, id) => Checklist.fromMap(data, id),
         queryBuilder: (query) =>
-            query.where('delete', isGreaterThan: lastDelete),
+            query.where('delete', isGreaterThan: lastDelete).orderBy('delete').orderBy(FieldPath.documentId),
       );
     }
   }

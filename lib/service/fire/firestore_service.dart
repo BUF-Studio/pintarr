@@ -1,6 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:meta/meta.dart';
 
 class FirestoreService {
   FirestoreService._();
@@ -11,8 +10,45 @@ class FirestoreService {
     required Map<String, dynamic> data,
   }) async {
     final reference = FirebaseFirestore.instance.doc(path);
+    print('firestoreService setData: $path: $data');
     print('$path: $data');
     await reference.set(data);
+  }
+
+  Future<List<T>> getCollectionBatched<T>({
+    required String path,
+    required T Function(Map<String, dynamic> data, String id) builder,
+    Query Function(Query query)? queryBuilder,
+    int batchSize = 100,
+  }) async {
+    Query query = FirebaseFirestore.instance.collection(path);
+    if (queryBuilder != null) {
+      query = queryBuilder(query);
+    }
+
+    final List<T> allResults = [];
+    DocumentSnapshot? lastDoc;
+
+    while (true) {
+      Query pageQuery = query.limit(batchSize);
+      if (lastDoc != null) {
+        pageQuery = pageQuery.startAfterDocument(lastDoc);
+      }
+
+      final QuerySnapshot snapshot = await pageQuery.get();
+      if (snapshot.docs.isEmpty) break;
+
+      for (final doc in snapshot.docs) {
+        allResults.add(
+          builder(doc.data() as Map<String, dynamic>, doc.id),
+        );
+      }
+
+      lastDoc = snapshot.docs.last;
+      if (snapshot.docs.length < batchSize) break;
+    }
+
+    return allResults;
   }
 
   Future<void> updateData({
@@ -20,7 +56,7 @@ class FirestoreService {
     required Map<String, dynamic> data,
   }) async {
     final reference = FirebaseFirestore.instance.doc(path);
-    print('$path: $data');
+    print('firestoreService updateData: $path: $data');
     await reference.update(data);
   }
 

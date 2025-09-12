@@ -91,13 +91,13 @@ class UnitsController {
 
       if (client!.lastUnitUpdate != null &&
           client!.lastUnitUpdate!.millisecondsSinceEpoch > lastUpdate) {
-        print('update unit');
+        print('update client update unit');
         _update();
       }
       if (client!.lastUnitDelete != null &&
           client!.lastUnitDelete!.millisecondsSinceEpoch > lastDelete) {
         _delete();
-        print('delete');
+        print('update client delete unit');
       }
     }
   }
@@ -182,6 +182,7 @@ class UnitsController {
     if (await file.exists()) {
       String info = await file.readAsString();
       if (info == '') {
+        print('load data init update');
         _update();
         // _delete();
         return;
@@ -196,7 +197,7 @@ class UnitsController {
 
       d.forEach((id, d) => data.add(Unit.fromMap(d, id, json: true)));
       _setData(data);
-      print('init read');
+      print('unit init read');
     } else {
       File(path).create(recursive: true);
       print('init update');
@@ -217,5 +218,29 @@ class UnitsController {
     lastDelete = 0;
 
     await _loadData();
+  }
+
+  Future<void> reloadUnits() async {
+    await File(path).delete();
+    await _init();
+  }
+
+  Future<void> refreshClientLocations() async {
+    if (client == null) return;
+    final Set<String> uniqueLocations = {};
+    for (final unit in units) {
+      final String loc = unit.location.trim();
+      if (loc.isNotEmpty) uniqueLocations.add(loc);
+    }
+
+    final List<String> updatedLocations = uniqueLocations.toList()..sort();
+
+    final listsEqual = const ListEquality<String>().equals;
+    if (!listsEqual(client!.location, updatedLocations)) {
+      final Client newClient = client!.copy();
+      newClient.location = updatedLocations;
+      client = newClient;
+      await database.setClient(newClient);
+    }
   }
 }

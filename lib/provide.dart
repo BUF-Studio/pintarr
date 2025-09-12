@@ -150,7 +150,6 @@ class Provide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool win = Provider.of<bool>(context);
     final auth = Provider.of<Auth>(context);
     final database = Provider.of<Database>(context);
 
@@ -167,6 +166,18 @@ class Provide extends StatelessWidget {
         builder: (context, user, _) {
           if (user == null) {
             // No user signed in
+            // Ensure controllers are reset to avoid any writes after sign-out
+            Future.microtask(() {
+              final unitsController =
+                  Provider.of<UnitsController>(context, listen: false);
+              final reportsController =
+                  Provider.of<ReportsController>(context, listen: false);
+
+              // Reset controllers' state; do not dispose to keep providers alive
+              unitsController.updateAgent(null);
+              reportsController.updateAgent(null);
+              // Checklists are global; no-op here
+            });
             return builders(
               context,
               AsyncSnapshot.withData(ConnectionState.done, null),
@@ -205,6 +216,7 @@ class Provide extends StatelessWidget {
                 // Update controllers safely (outside build loop)
                 unitsController.updateAgent(agent);
                 reportsController.updateAgent(agent);
+                // Keep checklist data fresh across sessions
                 checklistsController.update();
 
                 return MultiProvider(

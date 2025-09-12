@@ -27,7 +27,7 @@
 		<dict>
 			<key>cdhash</key>
 			<data>
-			mb3i+iZ4IW3WUoGrOtqflscWRic=
+			62EGI2tN3ZEy+tIJFLnJwlDg4xc=
 			</data>
 			<key>requirement</key>
 			<string>anchor apple generic and identifier "io.flutter.flutter.app" and (certificate leaf[field.1.2.840.113635.100.6.1.9] /* exists */ or certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = ZXV7PJMM6T)</string>

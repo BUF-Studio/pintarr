@@ -19,7 +19,9 @@ class LocationUnit extends StatelessWidget {
     final page = Provider.of<UnitNavi>(context);
     final client = Provider.of<Client?>(context);
     final database = Provider.of<Database>(context);
-    // final UnitsController unitsController = Provider.of<UnitsController>(context);
+    final UnitsController unitsController = Provider.of<UnitsController>(
+      context,
+    );
 
     final unit = Provider.of<List<Unit>>(context);
 
@@ -35,21 +37,26 @@ class LocationUnit extends StatelessWidget {
               // rstream!.update(client.id);
             }
           : null,
+      // : () async {
+      //  await unitsController.refreshClientLocations();
+      // },
       title: 'Unit Location',
-      subtitle: 'Total Units : ${unit.length}',
+      subtitle: 'Total location : ${loc.length}',
       listView: client.location.isEmpty
           ? Empty('No Units')
           : ListView.builder(
               itemBuilder: (context, index) {
-                var count = unit.where((e) => e.location == loc[index]).length;
+                var count = unit
+                    .where((e) => e.location.trim() == loc[index].trim())
+                    .length;
                 if (count == 0 && loc.isNotEmpty && unit.isNotEmpty && !win) {
-                  Client newclient = client.copy();
-                  List<String> newloc = [];
-                  newloc.addAll(client.location);
-                  newloc.remove(loc[index]);
-                  newclient.location = newloc;
+                  // Client newclient = client.copy();
+                  // List<String> newloc = [];
+                  // newloc.addAll(client.location);
+                  // newloc.remove(loc[index]);
+                  // newclient.location = newloc;
                   // print('setClinet');
-                  database.setClient(newclient);
+                  // database.setClient(newclient);
                 }
                 return Tile(
                   title: Text(loc[index]),
@@ -60,21 +67,23 @@ class LocationUnit extends StatelessWidget {
                       page.updateUnit(
                         UnitPages.list,
                         ut: Unit(
-                            unitname: '',
-                            type: '',
-                            location: loc[index],
-                            serialNo: '',
-                            brand: '',
-                            model: ''),
+                          unitname: '',
+                          type: '',
+                          location: loc[index],
+                          serialNo: '',
+                          brand: '',
+                          model: '',
+                        ),
                       );
                     }
                     if (Responsive.isMobile(context)) {
                       Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) =>
-                                UnitListMobile(location: loc[index]),
-                          ));
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              UnitListMobile(location: loc[index]),
+                        ),
+                      );
                     }
                   },
                 );

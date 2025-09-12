@@ -4,6 +4,7 @@ import 'package:pintarr/content/unit/unitPage.dart';
 import 'package:pintarr/model/client.dart';
 import 'package:pintarr/model/type.dart';
 import 'package:pintarr/model/unit.dart';
+import 'package:pintarr/service/controller/unitController.dart';
 import 'package:pintarr/widget/empty.dart';
 import 'package:pintarr/widget/pageList.dart';
 import 'package:pintarr/widget/responsive.dart';
@@ -19,11 +20,16 @@ class TypeUnit extends StatelessWidget {
     final page = Provider.of<UnitNavi>(context);
     final client = Provider.of<Client?>(context);
     final unit = Provider.of<List<Unit>>(context);
-// final UnitsController unitsController = Provider.of<UnitsController>(context);
+    final UnitsController unitsController = Provider.of<UnitsController>(
+      context,
+    );
     final win = Provider.of<bool>(context);
 
     return PageList(
-      refresh: win ? () {} : null,
+      refresh: () async {
+        await unitsController.reloadUnits();
+      },
+      // refresh: win ? () {} : null,
       title: 'Unit Types',
       subtitle: 'Total Units : ${unit.length}',
       listView: unit.isEmpty
@@ -38,17 +44,19 @@ class TypeUnit extends StatelessWidget {
                   trail: const Icon(Icons.arrow_forward_ios),
                   tap: () {
                     if (!Responsive.isMobile(context)) {
-                      page.updateUnit(UnitPages.list,
-                          ut: Unit(
-                              unitname: '',
-                              type: type[index],
-                              location: '',
-                              serialNo: '',
-                              brand: '',
-                              model: '')
+                      page.updateUnit(
+                        UnitPages.list,
+                        ut: Unit(
+                          unitname: '',
+                          type: type[index],
+                          location: '',
+                          serialNo: '',
+                          brand: '',
+                          model: '',
+                        ),
 
-                          // ntype: type[index],
-                          );
+                        // ntype: type[index],
+                      );
                     }
                     if (Responsive.isMobile(context)) {
                       Navigator.push(

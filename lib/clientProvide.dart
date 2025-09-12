@@ -143,11 +143,15 @@ class _ClientChildren extends StatelessWidget {
         bloc.updateCid(agent.cid!);
       }
     });
-    // Update bloc if needed
-
     // Safely update controllers here (they won’t rebuild UI)
-    unitsController.updateClient(client);
-    reportsController.updateClient(client);
+    if (client != null) {
+      unitsController.updateClient(client);
+      reportsController.updateClient(client);
+    } else {
+      // When client stream goes null (e.g., sign-out or agent cid change), reset to avoid writes
+      unitsController.updateAgent(null);
+      reportsController.updateAgent(null);
+    }
 
     if (client == null) {
       return const Splash();
