@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:pintarr/content/report/reportDetailMobile.dart';
 import 'package:pintarr/content/report/reportPage.dart';
@@ -5,6 +6,7 @@ import 'package:pintarr/model/client.dart';
 import 'package:pintarr/model/report.dart';
 import 'package:pintarr/model/reportType.dart';
 import 'package:pintarr/model/type.dart';
+import 'package:pintarr/service/controller/reportController.dart';
 import 'package:pintarr/service/format.dart';
 import 'package:pintarr/service/pdf.dart';
 import 'package:pintarr/widget/alert.dart';
@@ -37,34 +39,40 @@ class _SearchMonthReportState extends State<SearchMonthReport> {
     final ReportNavi page = Provider.of<ReportNavi>(context);
     final Client client = Provider.of<Client>(context);
     final Pdf pdf = Provider.of<Pdf>(context);
+    final ReportsController reportsController = Provider.of<ReportsController>(
+      context,
+    );
 
     List<Report> report = [];
-// comment ??= page.comment;
-// filter ??= page.filter;
+    // comment ??= page.comment;
+    // filter ??= page.filter;
 
     dld() {
       return Alert.box(
-          context,
-          'Downloaded',
-          const Text(
-              'Reports successfully downloaded. Please check your download folder.'),
-          <Widget>[
-            Alert.ok(context, () {
-              Navigator.pop(context);
-            }, 'Ok')
-          ]);
+        context,
+        'Downloaded',
+        const Text(
+          'Reports successfully downloaded. Please check your download folder.',
+        ),
+        <Widget>[
+          Alert.ok(context, () {
+            Navigator.pop(context);
+          }, 'Ok'),
+        ],
+      );
     }
 
     fail() {
       return Alert.box(
-          context,
-          'Failed',
-          const Text('Cant find download directory. Failed to download.'),
-          <Widget>[
-            Alert.ok(context, () {
-              Navigator.pop(context);
-            }, 'Ok')
-          ]);
+        context,
+        'Failed',
+        const Text('Cant find download directory. Failed to download.'),
+        <Widget>[
+          Alert.ok(context, () {
+            Navigator.pop(context);
+          }, 'Ok'),
+        ],
+      );
     }
 
     _search ??= page.search;
@@ -74,7 +82,8 @@ class _SearchMonthReportState extends State<SearchMonthReport> {
     report.addAll(widget.reports);
     if (_search != null && _search != '')
       report.removeWhere(
-          (e) => !e.unitname.toLowerCase().contains(_search!.toLowerCase()));
+        (e) => !e.unitname.toLowerCase().contains(_search!.toLowerCase()),
+      );
     if (_type != null && _type != '' && _type != 'All Type')
       report.removeWhere((e) => e.type != _type);
     if (_location != null && _location != '' && _location != 'All Location')
@@ -84,6 +93,86 @@ class _SearchMonthReportState extends State<SearchMonthReport> {
     if (comment != null && comment!) report.removeWhere((e) => e.comment == '');
 
     if (report.isNotEmpty && _search != '') print(report.length);
+    Future<void> printMonthReports() async {
+      const int fromMon = 202605;
+      const int toMon = 202603;
+
+      final List<Report> may2026 = widget.reports
+          .where((r) => r.mon == fromMon)
+          .toList();
+
+      debugPrint('Found ${may2026.length} reports with mon=$fromMon');
+
+      for (final r in may2026) {
+        final DateTime old = DateTime.fromMillisecondsSinceEpoch(r.date);
+        final DateTime shifted = DateTime(
+          2026,
+          3,
+          old.day,
+          old.hour,
+          old.minute,
+          old.second,
+          old.millisecond,
+          old.microsecond,
+        );
+
+        final Report updated = r.copy();
+        updated.mon = toMon;
+        updated.date = shifted.millisecondsSinceEpoch;
+        updated.lastUpdate = Timestamp.now();
+
+        await reportsController.updateReport(updated);
+
+        debugPrint(
+          'Updated ${r.id ?? ''} ${r.unitname}: $fromMon/${Format.epochToString(r.date)} -> $toMon/${Format.epochToString(updated.date)}',
+        );
+      }
+
+      debugPrint('Done updating May 2026 reports to March 2026');
+    }
+
+    Future<void> fixMarch2026CheckDate() async {
+      const int mon = 202603;
+
+      final List<Report> march2026 = widget.reports
+          .where((r) => r.mon == mon && r.checked)
+          .toList();
+
+      debugPrint('Found ${march2026.length} checked reports with mon=$mon');
+
+      for (final r in march2026) {
+        if (r.checkdate == null) continue;
+
+        final DateTime old = DateTime.fromMillisecondsSinceEpoch(
+          r.checkdate ?? 0,
+        );
+        if (old.year != 2026 || old.month != 5) continue;
+
+        final DateTime shifted = DateTime(
+          2026,
+          3,
+          old.day,
+          old.hour,
+          old.minute,
+          old.second,
+          old.millisecond,
+          old.microsecond,
+        );
+
+        final Report updated = r.copy();
+        updated.checkdate = shifted.millisecondsSinceEpoch;
+        updated.lastUpdate = Timestamp.now();
+
+        await reportsController.updateReport(updated);
+
+        debugPrint(
+          'Updated checkdate ${r.id ?? ''} ${r.unitname}: ${Format.epochToString(r.checkdate!)} -> ${Format.epochToString(updated.checkdate!)}',
+        );
+      }
+
+      debugPrint('Done fixing checkdate for March 2026 checked reports');
+    }
+
     return Column(
       children: [
         Row(
@@ -99,6 +188,18 @@ class _SearchMonthReportState extends State<SearchMonthReport> {
                 },
               ),
             ),
+            IconButton(
+              onPressed: () async {
+                await printMonthReports();
+              },
+              icon: const Icon(Icons.print),
+            ),
+            IconButton(
+              onPressed: () async {
+                await fixMarch2026CheckDate();
+              },
+              icon: const Icon(Icons.event_repeat),
+            ),
             if (!Responsive.isMobile(context))
               IconButton(
                 onPressed: () {
@@ -106,14 +207,13 @@ class _SearchMonthReportState extends State<SearchMonthReport> {
                     filter = !(filter ?? page.filter);
                   });
                 },
-                icon: Icon((filter ?? page.filter)
-                    ? Icons.filter_alt_off
-                    : Icons.filter_alt),
+                icon: Icon(
+                  (filter ?? page.filter)
+                      ? Icons.filter_alt_off
+                      : Icons.filter_alt,
+                ),
               ),
-            if (!Responsive.isMobile(context))
-              SizedBox(
-                width: 20,
-              )
+            if (!Responsive.isMobile(context)) SizedBox(width: 20),
           ],
         ),
         if ((filter ?? page.filter) && !Responsive.isMobile(context))
@@ -124,10 +224,7 @@ class _SearchMonthReportState extends State<SearchMonthReport> {
                   Expanded(
                     child: DropDown(
                       item: (e) {
-                        return DropItem.item(
-                          name: e,
-                          value: e,
-                        );
+                        return DropItem.item(name: e, value: e);
                       },
                       list: AcType.acType(true),
                       onChanged: (n) {
@@ -142,10 +239,7 @@ class _SearchMonthReportState extends State<SearchMonthReport> {
                   Expanded(
                     child: DropDown(
                       item: (e) {
-                        return DropItem.item(
-                          name: e,
-                          value: e,
-                        );
+                        return DropItem.item(name: e, value: e);
                       },
                       list: ['All Location', ...client.location],
                       onChanged: (n) {
@@ -161,22 +255,15 @@ class _SearchMonthReportState extends State<SearchMonthReport> {
               ),
               Row(
                 children: [
-                  TextCheck(
-                    'With Comment',
-                    comment ?? page.comment,
-                    (v) {
-                      setState(() {
-                        comment = v;
-                      });
-                    },
-                  ),
+                  TextCheck('With Comment', comment ?? page.comment, (v) {
+                    setState(() {
+                      comment = v;
+                    });
+                  }),
                   Expanded(
                     child: DropDown(
                       item: (e) {
-                        return DropItem.item(
-                          name: e,
-                          value: e,
-                        );
+                        return DropItem.item(name: e, value: e);
                       },
                       list: ['All Condition', 'Good', 'Problem', 'Down'],
                       onChanged: (n) {
@@ -193,51 +280,52 @@ class _SearchMonthReportState extends State<SearchMonthReport> {
                       'Download Filtered Report',
                       onTap: () {
                         Alert.box(
-                            context,
-                            'Download',
-                            Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                // Tile(
-                                //   title: Text('Compact Report'),
-                                //   tap: () async {
-                                //     try {
-                                //       await Pdf().serviceReports(reports, false,
-                                //           '${client.name}_${page.report.mon}_CompactReport');
-                                //       Navigator.pop(context);
-                                //       dld();
-                                //     } catch (e) {
-                                //       fail();
-                                //     }
-                                //   },
-                                // ),
-                                Tile(
-                                  title: const Text('Normal Report'),
-                                  tap: () async {
-                                    try {
-                                      await pdf.serviceReports(report,
-                                          '${client.name}_${page.report!.mon}_Filtered_${DateTime.now().millisecondsSinceEpoch}_NormalReport');
-                                      // print('hhe');
-                                      // await Pdf().serviceReports(reports, true,'');
-                                      Navigator.pop(context);
-
-                                      dld();
-                                    } catch (e) {
-                                      fail();
-                                    }
+                          context,
+                          'Download',
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              // Tile(
+                              //   title: Text('Compact Report'),
+                              //   tap: () async {
+                              //     try {
+                              //       await Pdf().serviceReports(reports, false,
+                              //           '${client.name}_${page.report.mon}_CompactReport');
+                              //       Navigator.pop(context);
+                              //       dld();
+                              //     } catch (e) {
+                              //       fail();
+                              //     }
+                              //   },
+                              // ),
+                              Tile(
+                                title: const Text('Normal Report'),
+                                tap: () async {
+                                  try {
+                                    await pdf.serviceReports(
+                                      report,
+                                      '${client.name}_${page.report!.mon}_Filtered_${DateTime.now().millisecondsSinceEpoch}_NormalReport',
+                                    );
+                                    // print('hhe');
+                                    // await Pdf().serviceReports(reports, true,'');
                                     Navigator.pop(context);
-                                  },
-                                ),
-                              ],
-                            ),
-                            <Widget>[
-                              Alert.cancel(context),
-                            ]);
+
+                                    dld();
+                                  } catch (e) {
+                                    fail();
+                                  }
+                                  Navigator.pop(context);
+                                },
+                              ),
+                            ],
+                          ),
+                          <Widget>[Alert.cancel(context)],
+                        );
                       },
                     ),
-                  )
+                  ),
                 ],
-              )
+              ),
             ],
           ),
         if (report.isEmpty) Empty('No Report Found'),
@@ -257,7 +345,8 @@ class _SearchMonthReportState extends State<SearchMonthReport> {
 
               return Tile(
                 title: Text(
-                    '${report[index].unitname} / ${reportTypeToString(report[index].reportType)!}'),
+                  '${report[index].unitname} / ${reportTypeToString(report[index].reportType)!}',
+                ),
                 subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -281,18 +370,15 @@ class _SearchMonthReportState extends State<SearchMonthReport> {
                   }
                   if (Responsive.isMobile(context)) {
                     Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) =>
-                              ReportDetailMobile(report[index]),
-                        ));
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => ReportDetailMobile(report[index]),
+                      ),
+                    );
                   }
                 },
                 trail: const Icon(Icons.arrow_forward_ios),
-                lead: Icon(
-                  Icons.verified,
-                  color: color(),
-                ),
+                lead: Icon(Icons.verified, color: color()),
               );
             },
           ),

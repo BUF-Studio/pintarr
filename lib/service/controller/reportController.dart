@@ -84,13 +84,13 @@ class ReportsController {
 
       if (client!.lastReportUpdate != null &&
           client!.lastReportUpdate!.millisecondsSinceEpoch > lastUpdate) {
-        print('update');
+        print('update clientupdate report');
         _update();
       }
       if (client!.lastReportDelete != null &&
           client!.lastReportDelete!.millisecondsSinceEpoch > lastDelete) {
         _delete();
-        print('delete');
+        print('update client delete report');
       }
     }
   }
@@ -188,11 +188,11 @@ class ReportsController {
       List<Report> data = [];
 
       d.forEach((id, d) => data.add(Report.fromMap(d, id, json: true)));
-      print('init read');
+      print('report init read');
       _setData(data);
     } else {
       File(path).create(recursive: true);
-      print('init update');
+      print('report init update');
       _update();
       // _delete();
     }
@@ -208,6 +208,7 @@ class ReportsController {
     lastUpdate = 0;
     lastDelete = 0;
     print(path);
+    print('report init');
     await _loadData();
   }
 
